@@ -104,6 +104,12 @@ def eval_single(experiment_folder,
             data.to_json(metrics_out_file + "_", orient='records') 
             shutil.move(metrics_out_file + '_', metrics_out_file)
             
+            if gpt is None:
+                # replies the parser could not map to an option are dropped from the score: report how many
+                n_unknown = sum(1 for s in scores if s == -100)
+                if n_unknown:
+                    metrics_dict[metric_name + '_n_unknown'] = n_unknown
+
             if isinstance(model_score, dict): # win tie lose for pairwise !
                 metrics_dict.update({metric_name + '_' + k: v for k, v in model_score.items()})
             else:
