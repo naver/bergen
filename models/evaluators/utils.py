@@ -1,8 +1,16 @@
+import re
+
 import numpy as np
 
 
+def _starts_with_option(reply, opt):
+    """True if the reply starts with the option as a whole word (case-insensitive).
+    Substring matching would read "Not enough information" as "No", or "Note: ..." as "No"."""
+    return re.match(rf"\W*{re.escape(str(opt))}\b", reply, flags=re.IGNORECASE) is not None
+
+
 def process_llm_outputs_assess_scores(outputs, options, unknown_value=-100):
-    possible_scores = [[options[opt] for opt in options if opt in rep ] for rep in outputs]
+    possible_scores = [[options[opt] for opt in options if _starts_with_option(rep, opt)] for rep in outputs]
     scores = [sc[0] if len(sc)==1 else unknown_value for sc in possible_scores]
     weird = [rep for i,rep in enumerate(outputs) if (len(possible_scores[i])==0 or len(possible_scores[i])>1)]
     return scores, weird
@@ -13,7 +21,7 @@ def get_mean_without_unknown(scores, unknown_value=-100):
     if len(scores_to_consider)>0:
         return np.mean(scores_to_consider)
     else:
-        return 0    
+        return float('nan')  # no reply could be parsed: unknown, not a score of 0
     
 
 def unswitch_switched_scores(switched_scores: list, switches: list):
